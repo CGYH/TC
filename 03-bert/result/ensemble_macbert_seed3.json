@@ -1,0 +1,57 @@
+{
+ "name": "macbert_seed3",
+ "members": [
+  {
+   "file": "bert_macbert_e10_pred_test.jsonl",
+   "macro_f1": 0.4206931337474095,
+   "accuracy": 0.5344363216621778
+  },
+  {
+   "file": "bert_macbert_s2026_pred_test.jsonl",
+   "macro_f1": 0.41658853536627116,
+   "accuracy": 0.5271258176221624
+  },
+  {
+   "file": "bert_macbert_s7_pred_test.jsonl",
+   "macro_f1": 0.40487470400662023,
+   "accuracy": 0.5225086571758368
+  }
+ ],
+ "weighted": false,
+ "ensemble": {
+  "macro_f1": 0.4229866707326996,
+  "accuracy": 0.5344363216621778,
+  "macro_precision": 0.40296319838839484,
+  "macro_recall": 0.5112506755590246
+ },
+ "best_single_macro_f1": 0.4206931337474095,
+ "gain_over_best_single": 0.0023,
+ "test_buckets": {
+  "1-10": {
+   "n_classes": 7,
+   "mean_f1": 0.12698412698412698,
+   "zero_f1_classes": 5
+  },
+  "10-30": {
+   "n_classes": 43,
+   "mean_f1": 0.31232960358442835,
+   "zero_f1_classes": 9
+  },
+  "30-100": {
+   "n_classes": 35,
+   "mean_f1": 0.46094518141080504,
+   "zero_f1_classes": 0
+  },
+  "100-300": {
+   "n_classes": 28,
+   "mean_f1": 0.5822658918621152,
+   "zero_f1_classes": 0
+  },
+  "300+": {
+   "n_classes": 6,
+   "mean_f1": 0.5966376087757564,
+   "zero_f1_classes": 0
+  }
+ },
+ "num_samples": 2599
+}

@@ -1,0 +1,15 @@
+# 统一换行：仓库里存 LF，Windows 检出也用 LF，避免每次 diff 都因 CRLF 变动
+* text=auto eol=lf
+
+*.py     text eol=lf
+*.md     text eol=lf
+*.sh     text eol=lf
+*.json   text eol=lf
+*.jsonl  text eol=lf
+*.txt    text eol=lf
+
+# 二进制，不做换行转换
+*.pkl    binary
+*.pt     binary
+*.npy    binary
+*.safetensors binary
