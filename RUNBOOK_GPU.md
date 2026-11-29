@@ -131,6 +131,34 @@ $P 03-bert/bert_train_and_eval.py roberta-large
 
 ---
 
+## 2.6 蒸馏 vs 不蒸馏对照（2026-11-28 新增，2–4 分钟）
+
+**为什么做**：SUMMARY 第 10 节「蒸馏到 15M BiLSTM 后 macro-F1 掉 10.5 点」现在**无法归因**——
+不知道是「蒸馏的信息损失」还是「学生容量不够」。跑一次同结构但不蒸馏的对照才能定性。
+
+```bash
+cd /root/tc
+P=/usr/local/miniconda3/envs/py312/bin/python
+
+# 纯交叉熵：不加载教师、不算软标签，其余（结构/数据/超参/lr/epoch）全部沿用蒸馏那次
+$P 04-distill/model_distill.py --teacher roberta-large --teacher-suffix _rdrop \
+   --no-distill --epochs 10 --batch 64 --lr 1e-3 --suffix _nodistill
+```
+
+省掉教师前向（原本约 1 分钟），所以比蒸馏快。
+
+**怎么读结果**：
+
+| 对照的 macro-F1 | 结论 |
+|---|---|
+| ≈ 0.348（与蒸馏持平） | 掉分是 **BiLSTM 容量**造成的，与蒸馏无关；「蒸馏破坏长尾」**不成立** |
+| 明显低于 0.348 | 蒸馏其实**救了**长尾，之前的方向判断反了 |
+| 明显高于 0.348 | 蒸馏**确实**拖累长尾，结论成立 |
+
+三个结果对应三种完全不同的报告写法，所以这一跑必须做。
+
+---
+
 ## 3. 看结果
 
 每个模型跑完会在 `03-bert/result/` 和 `03-bert/save_model/` 下生成：

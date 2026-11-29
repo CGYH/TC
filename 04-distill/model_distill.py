@@ -304,6 +304,9 @@ def main():
     ap.add_argument("--suffix", default="_20m")
     ap.add_argument("--max-length", type=int, default=256)
     ap.add_argument("--num-labels", type=int, default=119)
+    ap.add_argument("--no-distill", action="store_true",
+                    help="不加载教师、不用软标签，只训学生（纯交叉熵）。"
+                         "用来回答「掉分是蒸馏造成还是学生容量造成」这个归因问题。")
     args = ap.parse_args()
 
     from transformers import AutoModelForSequenceClassification
@@ -323,7 +326,10 @@ def main():
     torch.cuda.manual_seed_all(args.seed)
 
     print(f"设备 {device}  教师 {args.teacher}{args.teacher_suffix}  学生 BiLSTM")
-    print(f"温度 T={args.temperature}  alpha(硬标签权重)={args.alpha}")
+    if args.no_distill:
+        print("模式 纯交叉熵对照（不蒸馏，无软标签）")
+    else:
+        print(f"模式 蒸馏  温度 T={args.temperature}  alpha(硬标签权重)={args.alpha}")
 
     # ---------- 数据 ----------
     rows_train = load_jsonl(os.path.join(DATA, "train.jsonl"))
@@ -348,14 +354,21 @@ def main():
     ld_test = DataLoader(ds_test, batch_size=64, shuffle=False, collate_fn=collate, num_workers=2)
 
     # ---------- 教师软标签 ----------
-    print("\n[1] 计算教师软标签...")
-    t0 = time.time()
-    teacher = AutoModelForSequenceClassification.from_pretrained(
-        teacher_dir, num_labels=args.num_labels).to(device).eval()
-    logits_teacher_all = teacher_logits(teacher, ld_train_teacher, device)
-    print(f"    soft labels {tuple(logits_teacher_all.shape)}  耗时 {time.time()-t0:.0f}s")
-    del teacher
-    torch.cuda.empty_cache()
+    # 对照实验的忠实度取决于「两组唯一的差别是不是软标签」。
+    # 所以 --no-distill 只跳过「加载教师 + 前向算软标签」，
+    # tokenizer 仍然从教师目录取，保证 token 化与蒸馏组完全一致。
+    logits_teacher_all = None
+    if args.no_distill:
+        print("\n[1] --no-distill：跳过教师，只训学生（纯交叉熵）")
+    else:
+        print("\n[1] 计算教师软标签...")
+        t0 = time.time()
+        teacher = AutoModelForSequenceClassification.from_pretrained(
+            teacher_dir, num_labels=args.num_labels).to(device).eval()
+        logits_teacher_all = teacher_logits(teacher, ld_train_teacher, device)
+        print(f"    soft labels {tuple(logits_teacher_all.shape)}  耗时 {time.time()-t0:.0f}s")
+        del teacher
+        torch.cuda.empty_cache()
 
     # ---------- 学生 ----------
     print("\n[2] 构建学生模型...")
@@ -407,21 +420,24 @@ def main():
 
         for step, (ids, masks, labels, idx) in enumerate(ld_student):
             ids, masks, labels = ids.to(device), masks.to(device), labels.to(device)
-            # 用真实下标取软标签：batch 被打乱了，只有 idx 能找回对应行
-            logits_teacher_batch = logits_teacher_all[idx].to(device)
 
             logits = model(input_ids=ids, attention_mask=masks)
 
             # 硬标签：教它"答对"
             loss_hard = loss_ce(logits, labels)
-            # 软标签：教它"像教师那样思考"，T² 用来补偿温度造成的梯度缩放
-            loss_soft = F.kl_div(
-                F.log_softmax(logits / args.temperature, dim=-1),
-                F.softmax(logits_teacher_batch / args.temperature, dim=-1),
-                reduction="batchmean",
-            ) * (args.temperature ** 2)
 
-            loss = args.alpha * loss_hard + (1 - args.alpha) * loss_soft
+            if args.no_distill:
+                loss = loss_hard
+            else:
+                # 用真实下标取软标签：batch 被打乱了，只有 idx 能找回对应行
+                logits_teacher_batch = logits_teacher_all[idx].to(device)
+                # 软标签：教它"像教师那样思考"，T² 用来补偿温度造成的梯度缩放
+                loss_soft = F.kl_div(
+                    F.log_softmax(logits / args.temperature, dim=-1),
+                    F.softmax(logits_teacher_batch / args.temperature, dim=-1),
+                    reduction="batchmean",
+                ) * (args.temperature ** 2)
+                loss = args.alpha * loss_hard + (1 - args.alpha) * loss_soft
 
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -500,7 +516,7 @@ def main():
         "compression_ratio": round(teacher_param / n_param, 1),
         "distill": {"temperature": args.temperature, "alpha": args.alpha,
                     "epochs": args.epochs, "batch": args.batch, "lr": args.lr,
-                    "seed": args.seed},
+                    "seed": args.seed, "no_distill": args.no_distill},
         "test": metrics_test,
         "test_buckets": buckets,
         "history": history,

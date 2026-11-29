@@ -51,7 +51,7 @@
 | `03-bert/bert_train_and_eval.py` | 3 | 全参数微调（FGM / R-Drop / 标签平滑 / 多 seed） | `03-bert/save_model/cls_*`、`03-bert/result/` |
 | `03-bert/bert_predict.py` | 3 | 加载微调权重做预测（单条 / 测试集复算） | 无（只读权重） |
 | `03-bert/ensemble.py` | 3 | 多个模型的预测投票集成 | `03-bert/result/` |
-| `04-distill/model_distill.py` | 4 | 教师 → BiLSTM 学生蒸馏 + 量化对比 | `04-distill/save_model/`、`04-distill/result/` |
+| `04-distill/model_distill.py` | 4 | 教师 → BiLSTM 学生蒸馏 + 量化对比；`--no-distill` 走纯交叉熵对照（不加载教师） | `04-distill/save_model/`、`04-distill/result/` |
 
 > 训练与预测分开：训练跑一次，预测要被反复调用。混在一起每次预测都得重新走一遍训练依赖。
 
