@@ -1,0 +1,15 @@
+{
+ "num_labels": 119,
+ "seed": 42,
+ "val_ratio": 0.1,
+ "sizes": {
+  "train": 10919,
+  "val": 1214,
+  "test": 2599
+ },
+ "test_missing_labels": [],
+ "val_missing_labels": [
+  68
+ ],
+ "note": "test 来自官方 dev 全量；val 从官方 train 切 10%；官方 test 无标签未使用"
+}

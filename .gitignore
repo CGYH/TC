@@ -10,10 +10,10 @@
 # 冻结向量：[CLS] 向量由 encode.py 重建
 02-probe/data/bert_feat/
 
-# ---------- 原始与切分数据 ----------
-# 官方原始数据只读；切分结果由 split_data.py 按固定种子重建
-00-data/data/iflytek/
-00-data/data/iflytek_119/
+# ---------- 数据（入库，共 26 MB，方便 clone 后直接复现）----------
+# 官方 IFLYTEK 原始数据 + split_data.py 按固定种子切出的 119 类版本
+# 最大单文件 9.9 MB，远低于 GitHub 100 MB 单文件上限，故随仓库分发
+# 数据来源：CLUE / IFLYTEK 应用描述长文本分类（119 类）
 
 # ---------- Python ----------
 __pycache__/
